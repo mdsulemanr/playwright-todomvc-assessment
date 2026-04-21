@@ -1,72 +1,91 @@
 const { test, expect } = require('@playwright/test');
+const { TodoPage } = require('../pages/TodoPage');
+const { todoData } = require('../test-data/todos');
 
 test.describe('TodoMVC assessment', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/todomvc/#');
-    await page.evaluate(() => localStorage.clear());
-    await page.reload();
-  });
-
-  async function addTodo(page, text) {
-    const newTodoInput = page.getByPlaceholder('What needs to be done?');
-    await newTodoInput.fill(text);
-    await newTodoInput.press('Enter');
-  }
-
-  function todoItems(page) {
-    return page.locator('.todo-list li');
-  }
-
-  function todoItem(page, text) {
-    return page.locator('.todo-list li', {
-      has: page.getByText(text, { exact: true }),
-    });
-  }
-
-  async function toggleTodo(page, text) {
-    await todoItem(page, text).locator('.toggle').check();
-  }
-
   test('Add and complete todos', async ({ page }) => {
-    await addTodo(page, 'Buy milk');
-    await addTodo(page, 'Write Playwright test');
+    const todoPage = new TodoPage(page);
+    const { firstTodo, secondTodo } = todoData.addAndComplete;
 
-    await expect(todoItems(page)).toHaveCount(2);
-    await expect(page.locator('.todo-count')).toContainText('2 items left');
+    await todoPage.goto();
 
-    await toggleTodo(page, 'Buy milk');
+    await todoPage.addTodo(firstTodo);
+    await todoPage.addTodo(secondTodo);
 
-    await expect(todoItem(page, 'Buy milk')).toHaveClass(/completed/);
-    await expect(page.locator('.todo-count')).toContainText('1 item left');
-    await expect(todoItem(page, 'Write Playwright test')).not.toHaveClass(/completed/);
+    await expect(todoPage.todoItems).toHaveCount(2);
+    await expect(todoPage.todoCount).toHaveText('2 items left');
+
+    await expect(todoPage.todoItem(firstTodo)).toBeVisible();
+    await expect(todoPage.todoItem(secondTodo)).toBeVisible();
+
+    await expect(todoPage.todoToggle(firstTodo)).not.toBeChecked();
+    await expect(todoPage.todoToggle(secondTodo)).not.toBeChecked();
+
+    await todoPage.toggleTodo(firstTodo);
+
+    await expect(todoPage.todoItem(firstTodo)).toHaveClass(/completed/);
+    await expect(todoPage.todoCount).toHaveText('1 item left');
+
+    await expect(todoPage.todoToggle(secondTodo)).not.toBeChecked();
+    await expect(todoPage.todoItem(secondTodo)).not.toHaveClass(/completed/);
   });
 
   test('Filter behaviour is correct', async ({ page }) => {
-    await addTodo(page, 'Task A');
-    await addTodo(page, 'Task B');
-    await addTodo(page, 'Task C');
+    const todoPage = new TodoPage(page);
+    const { taskA, taskB, taskC } = todoData.filterScenario;
 
-    await toggleTodo(page, 'Task B');
+    await todoPage.goto();
 
-    await page.getByRole('link', { name: 'Active' }).click();
+    await todoPage.addTodo(taskA);
+    await todoPage.addTodo(taskB);
+    await todoPage.addTodo(taskC);
 
-    await expect(todoItems(page)).toHaveCount(2);
-    await expect(todoItem(page, 'Task A')).toBeVisible();
-    await expect(todoItem(page, 'Task C')).toBeVisible();
-    await expect(todoItem(page, 'Task B')).toHaveCount(0);
+    await expect(todoPage.todoItems).toHaveCount(3);
+    await expect(todoPage.todoCount).toHaveText('3 items left');
 
-    await page.getByRole('link', { name: 'Completed' }).click();
+    await todoPage.toggleTodo(taskB);
 
-    await expect(todoItems(page)).toHaveCount(1);
-    await expect(todoItem(page, 'Task B')).toBeVisible();
-    await expect(todoItem(page, 'Task A')).toHaveCount(0);
-    await expect(todoItem(page, 'Task C')).toHaveCount(0);
+    await expect(todoPage.todoItem(taskB)).toHaveClass(/completed/);
+    await expect(todoPage.todoCount).toHaveText('2 items left');
 
-    await page.getByRole('link', { name: 'All' }).click();
+    await expect(todoPage.todoToggle(taskA)).not.toBeChecked();
+    await expect(todoPage.todoToggle(taskC)).not.toBeChecked();
 
-    await expect(todoItems(page)).toHaveCount(3);
-    await expect(todoItem(page, 'Task A')).toBeVisible();
-    await expect(todoItem(page, 'Task B')).toBeVisible();
-    await expect(todoItem(page, 'Task C')).toBeVisible();
+    await todoPage.filterLink('Active').click();
+    await todoPage.assertSelectedFilter(
+      'Active',
+      'https://demo.playwright.dev/todomvc/#/active'
+    );
+
+    await expect(todoPage.todoItems).toHaveCount(2);
+    await expect(todoPage.todoItem(taskA)).toBeVisible();
+    await expect(todoPage.todoItem(taskC)).toBeVisible();
+    await expect(todoPage.todoItem(taskB)).toHaveCount(0);
+
+    await todoPage.filterLink('Completed').click();
+    await todoPage.assertSelectedFilter(
+      'Completed',
+      'https://demo.playwright.dev/todomvc/#/completed'
+    );
+
+    await expect(todoPage.todoItems).toHaveCount(1);
+    await expect(todoPage.todoItem(taskB)).toBeVisible();
+    await expect(todoPage.todoItem(taskA)).toHaveCount(0);
+    await expect(todoPage.todoItem(taskC)).toHaveCount(0);
+
+    await todoPage.filterLink('All').click();
+    await todoPage.assertSelectedFilter(
+      'All',
+      'https://demo.playwright.dev/todomvc/#/'
+    );
+
+    await expect(todoPage.todoItems).toHaveCount(3);
+    await expect(todoPage.todoItem(taskA)).toBeVisible();
+    await expect(todoPage.todoItem(taskB)).toBeVisible();
+    await expect(todoPage.todoItem(taskC)).toBeVisible();
+
+    await expect(todoPage.todoToggle(taskA)).not.toBeChecked();
+    await expect(todoPage.todoToggle(taskB)).toBeChecked();
+    await expect(todoPage.todoToggle(taskC)).not.toBeChecked();
   });
 });
