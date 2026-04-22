@@ -11,7 +11,7 @@ The focus is not only on functionality but also on:
 * **Resilient selectors**
 * **Reliable assertions**
 * **Readable and scalable design**
-* **Best practices aligned with modern UI automation**
+* **Maintainable test architecture (POM + DRY principles)**
 
 ---
 
@@ -19,7 +19,8 @@ The focus is not only on functionality but also on:
 
 * **Playwright Test**
 * **JavaScript (Node.js)**
-* **HTML Reporter (Playwright built-in)**
+* **Dotenv (environment configuration)**
+* **Playwright HTML Reporter**
 
 ---
 
@@ -28,10 +29,14 @@ The focus is not only on functionality but also on:
 ```bash
 playwright-todomvc-assessment/
 ├── pages/
-│   └── TodoPage.js        # Lightweight Page Object (encapsulates UI actions)
+│   └── TodoPage.js        # Page Object Model (POM)
+├── test-data/
+│   ├── todos.js           # Test data (data-driven approach)
+│   └── routes.js          # Centralized routes (single source of truth)
 ├── tests/
-│   └── todomvc.spec.js   # Test scenarios
-├── playwright.config.js  # Test configuration
+│   └── todomvc.spec.js    # Test scenarios
+├── playwright.config.js   # Test configuration
+├── .env                   # Environment configuration
 ├── package.json
 └── README.md
 ```
@@ -77,6 +82,24 @@ npm run test:headed
 
 ---
 
+## 🌍 Environment Configuration
+
+Environment variables are managed using `.env`.
+
+### `.env`
+
+```bash
+BASE_URL=https://demo.playwright.dev
+```
+
+### Key Concept
+
+* Tests use **relative paths** (e.g. `/todomvc/#/`)
+* Base domain is controlled via environment config
+* Enables easy scalability for future environments
+
+---
+
 ## 📊 Test Report
 
 After execution:
@@ -85,12 +108,11 @@ After execution:
 npm run report
 ```
 
-Playwright HTML report provides:
+Includes:
 
 * step-by-step execution
 * screenshots on failure
 * traces (on retry)
-* debugging insights
 
 ---
 
@@ -121,20 +143,28 @@ Playwright HTML report provides:
 
 | Filter    | Expected Behaviour         |
 | --------- | -------------------------- |
-| Active    | Shows only active items    |
-| Completed | Shows only completed items |
+| Active    | Shows active items only    |
+| Completed | Shows completed items only |
 | All       | Shows all items            |
 
 Also verifies:
 
-* URL hash routing (`#/active`, `#/completed`)
-* selected filter UI state
+* URL routing (`#/active`, `#/completed`)
+* selected filter state
 
 ---
 
 ## 🧠 Design & Best Practices
 
-### 1. Selector Strategy (Resilience First)
+### 1. DRY Principle (Don’t Repeat Yourself)
+
+* Routes centralized in `routes.js`
+* Test data separated in `todos.js`
+* No duplicated strings or URLs
+
+---
+
+### 2. Selector Strategy
 
 * **Semantic locators**
 
@@ -143,14 +173,14 @@ Also verifies:
 * **Stable test IDs**
 
   * `getByTestId`
-* Avoided brittle selectors like deep CSS chains
+* Avoided brittle CSS selectors
 
 ---
 
-### 2. Assertion Strategy (State-Driven Testing)
+### 3. Assertion Strategy
 
-* Every action is followed by **state verification**
-* Used Playwright’s auto-wait assertions:
+* Action → followed by **state verification**
+* Used Playwright auto-wait assertions:
 
   * `toBeVisible`
   * `toHaveCount`
@@ -158,73 +188,59 @@ Also verifies:
   * `toBeChecked`
   * `toHaveClass`
 
-This ensures:
+Custom helpers added:
 
-* stability
-* reduced flakiness
-* real user-level validation
-
----
-
-### 3. Lightweight Page Object Model (POM)
-
-Instead of over-engineering, a **minimal POM** is used:
-
-* Encapsulates:
-
-  * page actions (add, toggle)
-  * locators
-* Keeps:
-
-  * tests readable
-  * logic reusable
-
-👉 Designed intentionally **lean** due to small scope of assessment
+* `assertItemsLeft(count)`
+* `assertTotalItems(count)`
+* `assertSelectedFilter()`
 
 ---
 
-### 4. Clean Test Design
+### 4. Lightweight Page Object Model (POM)
 
-* Independent tests (no shared state)
-* State reset via `localStorage.clear()`
-* Clear separation:
+* Encapsulates UI interactions and locators
+* Keeps test logic clean and readable
+* Avoids over-engineering for small scope
 
-  * actions
-  * assertions
+---
+
+### 5. Environment-Based Configuration
+
+* Uses `.env` + `dotenv`
+* Eliminates hardcoded URLs
+* Ready for future scaling (QA/Staging/Prod)
 
 ---
 
 ## 🧪 Why This Approach?
 
-This implementation reflects how a **Senior QA Automation Engineer** would think:
+This implementation reflects **senior-level automation thinking**:
 
-* Not blindly applying patterns (like heavy POM)
-* Choosing **right level of abstraction**
-* Prioritizing:
+* Balanced abstraction (not over-engineered)
+* High readability and maintainability
+* Stable and resilient test design
+* Clear separation of:
 
-  * clarity
-  * maintainability
-  * stability
+  * test logic
+  * data
+  * configuration
 
 ---
 
 ## 📝 Notes
 
 * Runs on **Windows, macOS, Linux**
-* No backend dependency (pure SPA)
-* Hash-based routing handled via UI assertions (not network)
+* Pure UI testing (SPA — no backend dependency)
+* Uses hash-based routing handled via UI validation
 
 ---
 
-## 💡 Future Improvements (If Scaling)
+## 💡 Future Improvements
 
-If this project grows, next steps would include:
-
-* test tagging (smoke/regression)
-* CI integration (GitHub Actions)
-* test data management
-* fixtures for reusable setup
-* cross-browser execution
+* CI/CD integration (GitHub Actions)
+* Test tagging (smoke/regression)
+* Cross-browser execution
+* API + UI validation layering
 
 ---
 

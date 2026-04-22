@@ -1,4 +1,5 @@
 const { expect } = require('@playwright/test');
+const { routes } = require('../test-data/routes');
 
 class TodoPage {
   constructor(page) {
@@ -10,11 +11,11 @@ class TodoPage {
   }
 
   async goto() {
-    await this.page.goto('https://demo.playwright.dev/todomvc/#/');
+    await this.page.goto(routes.all);
     await this.page.evaluate(() => localStorage.clear());
     await this.page.reload();
 
-    await expect(this.page).toHaveURL('https://demo.playwright.dev/todomvc/#/');
+    await expect(this.page).toHaveURL(routes.all);
     await expect(this.newTodoInput).toBeVisible();
   }
 
@@ -43,8 +44,17 @@ class TodoPage {
     await expect(this.todoToggle(itemText)).toBeChecked();
   }
 
-  async assertSelectedFilter(name, expectedUrl) {
-    await expect(this.page).toHaveURL(expectedUrl);
+  async assertItemsLeft(count) {
+    const text = count === 1 ? 'item left' : 'items left';
+    await expect(this.todoCount).toHaveText(`${count} ${text}`);
+  }
+
+  async assertTotalItems(count) {
+    await expect(this.todoItems).toHaveCount(count);
+  }
+
+  async assertSelectedFilter(name, url) {
+    await expect(this.page).toHaveURL(url);
     await expect(this.filterLink(name)).toHaveClass(/selected/);
   }
 }
