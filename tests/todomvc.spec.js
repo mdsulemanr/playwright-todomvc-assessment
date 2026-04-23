@@ -22,8 +22,10 @@ test.describe('TodoMVC assessment', () => {
     await todoPage.toggleTodo(firstTodo);
 
     await expect(todoPage.todoItem(firstTodo)).toHaveClass(/completed/);
+    await expect(todoPage.todoToggle(firstTodo)).toBeChecked();
     await todoPage.assertItemsLeft(1);
 
+    await expect(todoPage.todoItem(secondTodo)).not.toHaveClass(/completed/);
     await expect(todoPage.todoToggle(secondTodo)).not.toBeChecked();
   });
 
@@ -49,6 +51,8 @@ test.describe('TodoMVC assessment', () => {
     await todoPage.assertSelectedFilter('Active', routes.active);
 
     await todoPage.assertTotalItems(2);
+    await expect(todoPage.todoItem(taskA)).toBeVisible();
+    await expect(todoPage.todoItem(taskC)).toBeVisible();
     await expect(todoPage.todoItem(taskB)).toHaveCount(0);
 
     await todoPage.filterLink('Completed').click();
@@ -56,6 +60,8 @@ test.describe('TodoMVC assessment', () => {
 
     await todoPage.assertTotalItems(1);
     await expect(todoPage.todoItem(taskB)).toBeVisible();
+    await expect(todoPage.todoItem(taskA)).toHaveCount(0);
+    await expect(todoPage.todoItem(taskC)).toHaveCount(0);
 
     await todoPage.filterLink('All').click();
     await todoPage.assertSelectedFilter('All', routes.all);

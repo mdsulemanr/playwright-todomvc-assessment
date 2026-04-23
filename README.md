@@ -91,6 +91,11 @@ Environment variables are managed using `.env`.
 ```bash
 BASE_URL=https://demo.playwright.dev
 ```
+This project uses environment variables for configuration.
+Copy the example file:
+cp .env.example .env
+Ensure your .env file contains:
+BASE_URL=https://demo.playwright.dev
 
 ### Key Concept
 
